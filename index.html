@@ -1,24 +1,155 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <title>Nano Materials in Concrete – 3D</title>
-  <link rel="stylesheet" href="style.css">
+    <meta charset="UTF-8">
+    <title>3D Partial Differentiation Visualization</title>
+    <script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
+    <style>
+        body {
+            font-family: Arial;
+            text-align: center;
+            background: radial-gradient(circle at top, #0a1a2f, #000000);
+            color: white;
+        }
+        input {
+            padding: 6px;
+            margin: 5px;
+            width: 120px;
+            background: #111;
+            color: white;
+            border: 1px solid #444;
+        }
+        button {
+            padding: 8px 15px;
+            cursor: pointer;
+            background: #1e90ff;
+            color: white;
+            border: none;
+            border-radius: 4px;
+        }
+        h2 {
+            color: #9fd3ff;
+        }
+        #plot {
+            width: 95%;
+            height: 600px;
+            margin: auto;
+        }
+    </style>
 </head>
 <body>
 
-<h2>3D Visualization of Nano-Silica in Concrete</h2>
-<p>Nano-materials improve strength and durability of concrete</p>
+<h2>3D Partial Differentiation Visualization</h2>
 
-<div id="scene"></div>
+<label>X value:</label>
+<input type="number" id="xVal" value="1">
+<label>Y value:</label>
+<input type="number" id="yVal" value="1"><br>
 
-<p>
-Nano-Silica fills micro-pores and reduces cracks,
-increasing compressive strength.
-</p>
+<label>f(x, y) = </label>
+<input type="text" id="funcInput" value="x*x + y*y">
 
-<script src="https://cdn.jsdelivr.net/npm/three@0.155/build/three.min.js"></script>
-<script src="script.js"></script>
+<button onclick="updatePlot()">Visualize</button>
+<button onclick="randomFunction()">Random Function</button>
+
+<div id="plot"></div>
+
+<script>
+const functionsList = [
+    'x*x + y*y',
+    'x*y',
+    'Math.sin(x)*Math.cos(y)',
+    'Math.exp(-(x*x+y*y))'
+];
+
+function randomFunction() {
+    let funcStr = functionsList[Math.floor(Math.random() * functionsList.length)];
+    document.getElementById("funcInput").value = funcStr;
+    updatePlot();
+}
+
+function updatePlot() {
+    let x0 = parseFloat(document.getElementById("xVal").value);
+    let y0 = parseFloat(document.getElementById("yVal").value);
+    let funcStr = document.getElementById("funcInput").value;
+
+    // Dynamic function
+    let f = new Function('x','y','return ' + funcStr + ';');
+
+    // Partial derivatives (numerical)
+    function dfdx(x, y, h=0.0001) { return (f(x+h, y)-f(x,y))/h; }
+    function dfdy(x, y, h=0.0001) { return (f(x, y+h)-f(x,y))/h; }
+
+    let x = [], y = [], z = [];
+
+    for (let i = -5; i <= 5; i+=0.2) x.push(i);
+    for (let i = -5; i <= 5; i+=0.2) y.push(i);
+
+    for (let i = 0; i < x.length; i++) {
+        let row = [];
+        for (let j = 0; j < y.length; j++) row.push(f(x[i], y[j]));
+        z.push(row);
+    }
+
+    // Red point with tooltip
+    let point = {
+        x: [x0],
+        y: [y0],
+        z: [f(x0,y0)],
+        mode: 'markers',
+        type: 'scatter3d',
+        marker: { size: 7, color: 'red' },
+        text: [
+            `x = ${x0}<br>
+             y = ${y0}<br>
+             f(x,y) = ${f(x0,y0).toFixed(3)}<br>
+             ∂f/∂x = ${dfdx(x0,y0).toFixed(3)}<br>
+             ∂f/∂y = ${dfdy(x0,y0).toFixed(3)}`
+        ],
+        hoverinfo: 'text',
+        name: 'Evaluation Point'
+    };
+
+    // Partial derivative vectors (glowing)
+    let dfdxLine = {
+        x: [x0, x0 + 1],
+        y: [y0, y0],
+        z: [f(x0,y0), f(x0,y0) + dfdx(x0,y0)],
+        mode: 'lines+markers',
+        type: 'scatter3d',
+        line: { color: 'cyan', width: 10 },
+        marker: { size: 4, color: 'cyan' },
+        name: '∂f/∂x'
+    };
+
+    let dfdyLine = {
+        x: [x0, x0],
+        y: [y0, y0 + 1],
+        z: [f(x0,y0), f(x0,y0) + dfdy(x0,y0)],
+        mode: 'lines+markers',
+        type: 'scatter3d',
+        line: { color: 'lime', width: 10 },
+        marker: { size: 4, color: 'lime' },
+        name: '∂f/∂y'
+    };
+
+    let surface = { x: x, y: y, z: z, type: 'surface', opacity: 0.85 };
+
+    Plotly.newPlot('plot', [surface, point, dfdxLine, dfdyLine], {
+        title: { text: `f(x,y) = ${funcStr}`, font: { color: 'white' } },
+        paper_bgcolor: 'black',
+        plot_bgcolor: 'black',
+        scene: {
+            bgcolor: 'black',
+            xaxis: { title: 'X', color: 'white', gridcolor: '#333' },
+            yaxis: { title: 'Y', color: 'white', gridcolor: '#333' },
+            zaxis: { title: 'Z', color: 'white', gridcolor: '#333' }
+        }
+    });
+}
+
+updatePlot();
+</script>
 
 </body>
 </html>
